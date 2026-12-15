@@ -246,8 +246,10 @@ func (win *MainWindow) updatePeers(status *tsutil.IPNStatus) {
 	if _, ok := win.pages["self"]; !ok {
 		win.addPage("self", NewSelfPage(win.app, status))
 	}
-	if _, ok := win.pages["mullvad"]; !ok && tsutil.CanMullvad(status.NetMap.SelfNode) {
-		win.addPage("mullvad", NewMullvadPage(win.app, status))
+	if _, ok := win.pages["mullvad"]; !ok {
+		if self, hasSelf := status.Self(); hasSelf && tsutil.CanMullvad(self) {
+			win.addPage("mullvad", NewMullvadPage(win.app, status))
+		}
 	}
 
 	for id, peer := range status.Peers {

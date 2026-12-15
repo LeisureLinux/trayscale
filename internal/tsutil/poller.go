@@ -3,7 +3,6 @@ package tsutil
 import (
 	"context"
 	"errors"
-	"io"
 	"log/slog"
 	"maps"
 	"net/netip"
@@ -11,12 +10,11 @@ import (
 	"sync"
 	"time"
 
-	"deedles.dev/mk"
 	"tailscale.com/client/tailscale/apitype"
 	"tailscale.com/feature/taildrop"
 	"tailscale.com/ipn"
+	"tailscale.com/ipn/ipnstate"
 	"tailscale.com/tailcfg"
-	"tailscale.com/types/netmap"
 	"tailscale.com/util/set"
 )
 
@@ -37,20 +35,33 @@ type Poller struct {
 	// Tailscale.
 	New func(Status)
 
+	// If non-nil, Error will be called when starting or stopping
+	// Tailscale fails.
+	Error func(error)
+
 	once sync.Once
+
+	// setRunning is a test seam. Only tests set it, to fake starting
+	// and stopping Tailscale. It's nil in normal use, in which case the
+	// poller calls Start and Stop.
+	setRunning func(context.Context, bool) error
 
 	poll     chan struct{}
 	getIPN   chan *IPNStatus
 	nextIPN  chan *IPNStatus
 	interval chan time.Duration
+	running  chan bool
+	resend   chan struct{}
 }
 
 func (p *Poller) init() {
 	p.once.Do(func() {
-		mk.Chan(&p.poll, 0)
-		mk.Chan(&p.getIPN, 0)
-		mk.Chan(&p.nextIPN, 0)
-		mk.Chan(&p.interval, 0)
+		p.poll = make(chan struct{})
+		p.getIPN = make(chan *IPNStatus)
+		p.nextIPN = make(chan *IPNStatus)
+		p.interval = make(chan time.Duration)
+		p.running = make(chan bool)
+		p.resend = make(chan struct{}, 1)
 	})
 }
 
@@ -71,7 +82,7 @@ func (p *Poller) Run(ctx context.Context) {
 	go p.watchProfiles(ctx, n)
 
 	interval := p.Interval
-	if interval < 0 {
+	if interval <= 0 {
 		interval = 5 * time.Second
 	}
 
@@ -88,108 +99,179 @@ func (p *Poller) Run(ctx context.Context) {
 		case interval = <-p.interval:
 			n = n.Notify()
 			check.Reset(interval)
+		case up := <-p.running:
+			// Nothing is published while this runs, as publishing an IPN
+			// update waits for p.poll.
+			err := p.run(ctx, up)
+			if err != nil {
+				if p.Error != nil {
+					p.Error(err)
+				}
+				// Nothing changed, so the watcher won't send anything.
+				// Send the current status again so that the UI can undo
+				// whatever it did in anticipation.
+				select {
+				case p.resend <- struct{}{}:
+				default:
+				}
+			}
+			n = n.Notify()
+			check.Reset(interval)
 		case <-check.C:
 			n = n.Notify()
 		}
 	}
 }
 
-func (p *Poller) watchIPN(ctx context.Context) {
-	const watcherOpts = ipn.NotifyInitialState | ipn.NotifyInitialPrefs | ipn.NotifyInitialNetMap | ipn.NotifyNoPrivateKeys | ipn.NotifyWatchEngineUpdates | ipn.NotifyRateLimit
+func (p *Poller) run(ctx context.Context, up bool) error {
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
 
-watch:
-	watcher, err := localClient.WatchIPNBus(ctx, watcherOpts)
-	if err != nil {
-		slog.Error("start IPN bus watcher", "err", err)
+	if p.setRunning != nil {
+		return p.setRunning(ctx, up)
+	}
+	if up {
+		return Start(ctx)
+	}
+	return Stop(ctx)
+}
+
+func (p *Poller) watchIPN(ctx context.Context) {
+	set := make(chan *IPNStatus)
+	go p.holdIPN(ctx, set)
+
+	// publish sends s on to holdIPN. Callers wait for p.poll first.
+	publish := func(s *IPNStatus) bool {
+		select {
+		case <-ctx.Done():
+			return false
+		case set <- s:
+		}
+		select {
+		case p.nextIPN <- s:
+		default:
+		}
+		return true
+	}
+
+	down := false
+	for {
+		connected, err := p.watchIPNOnce(ctx, publish)
+		if ctx.Err() != nil {
+			return
+		}
+		slog.Error("IPN bus watcher stopped", "err", err)
+		if connected || !down {
+			// tailscaled is gone or unreachable, so its last status no
+			// longer applies.
+			down = true
+			select {
+			case <-ctx.Done():
+				return
+			case <-p.poll:
+			}
+			if !publish(IPNStatus{State: ipn.NoState}.copy()) {
+				return
+			}
+		}
 		select {
 		case <-ctx.Done():
 			return
 		case <-time.After(5 * time.Second):
-			goto watch
 		}
+	}
+}
+
+// holdIPN keeps the latest IPN status for GetIPN and resend.
+func (p *Poller) holdIPN(ctx context.Context, set <-chan *IPNStatus) {
+	var get chan *IPNStatus
+	var s *IPNStatus
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case s = <-set:
+			get = p.getIPN
+			p.New(s)
+		case get <- s:
+		case <-p.resend:
+			if s != nil {
+				p.New(s)
+			}
+		}
+	}
+}
+
+// watchIPNOnce follows one IPN bus connection until it fails.
+// connected reports whether the connection was ever made.
+func (p *Poller) watchIPNOnce(ctx context.Context, publish func(*IPNStatus) bool) (connected bool, err error) {
+	const watcherOpts = ipn.NotifyInitialState |
+		ipn.NotifyInitialPrefs |
+		ipn.NotifyWatchEngineUpdates |
+		ipn.NotifyInitialStatus |
+		ipn.NotifyPeerChanges
+
+	watcher, err := localClient.WatchIPNBus(ctx, watcherOpts)
+	if err != nil {
+		return false, err
 	}
 	defer watcher.Close()
 
-	set := make(chan *IPNStatus)
+	// Read notifications even while publishing is held up, such as
+	// while starting or stopping, so that what's published afterwards
+	// is current.
+	updates := make(chan *IPNStatus)
+	errc := make(chan error, 1)
 	go func() {
-		var get chan *IPNStatus
-		var s *IPNStatus
+		var s IPNStatus
 		for {
+			notify, err := watcher.Next()
+			if err != nil {
+				// Any error ends the stream; Next would keep failing.
+				errc <- err
+				return
+			}
+
+			if notify.ErrMessage != nil {
+				var state ipn.State
+				if notify.State != nil {
+					state = *notify.State
+				}
+				slog.Error("watcher got error message", "state", state, "err", notify.ErrMessage)
+			}
+
+			dirty, targetsDirty := s.applyNotify(&notify)
+			if targetsDirty {
+				s.refreshFileTargets(ctx)
+			}
+
+			// TODO: Handle health warnings.
+			if !dirty {
+				continue
+			}
 			select {
 			case <-ctx.Done():
 				return
-			case s = <-set:
-				get = p.getIPN
-				p.New(s)
-			case get <- s:
+			case updates <- s.copy():
 			}
 		}
 	}()
 
-	var s IPNStatus
+	var latest *IPNStatus
+	var poll <-chan struct{}
 	for {
-		notify, err := watcher.Next()
-		if err != nil {
-			if ctx.Err() != nil {
-				return
-			}
-			if err == io.EOF || err == io.ErrUnexpectedEOF {
-				goto watch
-			}
-			slog.Error("get next IPN bus notification", "err", err)
-			continue
-		}
-
-		if notify.ErrMessage != nil {
-			var state ipn.State
-			if notify.State != nil {
-				state = *notify.State
-			}
-			slog.Error("watcher got error message", "state", state, "err", notify.ErrMessage)
-		}
-
-		var dirty bool
-		if notify.State != nil {
-			s.State = *notify.State
-			dirty = true
-		}
-		if notify.Prefs != nil && notify.Prefs.Valid() {
-			s.Prefs = *notify.Prefs
-			dirty = true
-		}
-		if notify.NetMap != nil {
-			s.NetMap = notify.NetMap
-			s.rebuildPeers(ctx)
-			dirty = true
-		}
-		if notify.Engine != nil {
-			s.Engine = notify.Engine
-			dirty = true
-		}
-		if notify.BrowseToURL != nil {
-			s.BrowseToURL = *notify.BrowseToURL
-			dirty = true
-		}
-		// TODO: Handle health warnings.
-		if !dirty {
-			continue
-		}
-
 		select {
 		case <-ctx.Done():
-			return
-		case <-p.poll:
-		}
-
-		c := s.copy()
-		select {
-		case <-ctx.Done():
-			return
-		case set <- c:
-		}
-		select {
-		case p.nextIPN <- c:
-		default:
+			return true, ctx.Err()
+		case err := <-errc:
+			return true, err
+		case latest = <-updates:
+			poll = p.poll
+		case <-poll:
+			if !publish(latest) {
+				return true, ctx.Err()
+			}
+			poll = nil
 		}
 	}
 }
@@ -240,8 +322,9 @@ func (p *Poller) watchProfiles(ctx context.Context, n *notifier) {
 	}
 }
 
-// Poll returns a channel that, when received from, causes a new
-// status to be fetched from Tailscale.
+// Poll returns a channel that, when received from, refreshes waiting
+// files and login profiles. IPN status comes from the watch bus;
+// receiving also unblocks publishing of a pending IPN update.
 func (p *Poller) Poll() <-chan struct{} {
 	p.init()
 
@@ -268,6 +351,17 @@ func (p *Poller) NextIPN() <-chan *IPNStatus {
 	return p.nextIPN
 }
 
+// SetRunning returns a channel that starts Tailscale when sent true
+// and stops it when sent false. The poller doesn't publish IPN updates
+// while it's starting or stopping, and polls as soon as it's done.
+// Errors go to Error. Sending blocks while a previous request is
+// running, so don't send from the main thread.
+func (p *Poller) SetRunning() chan<- bool {
+	p.init()
+
+	return p.running
+}
+
 // SetInterval returns a channel that modifies the polling interval of
 // a running poller. This will delay the next poll until the new
 // interval has elapsed.
@@ -284,7 +378,7 @@ type Status interface {
 type IPNStatus struct {
 	State       ipn.State
 	Prefs       ipn.PrefsView
-	NetMap      *netmap.NetworkMap
+	self        tailcfg.NodeView
 	Peers       map[tailcfg.StableNodeID]tailcfg.NodeView
 	FileTargets set.Set[tailcfg.StableNodeID]
 	Engine      *ipn.EngineStatus
@@ -293,27 +387,133 @@ type IPNStatus struct {
 
 func (*IPNStatus) status() {}
 
+// copy returns a copy of s to publish. Published statuses always have
+// valid Prefs, empty if tailscaled hasn't sent any, so that readers
+// don't have to check.
 func (s IPNStatus) copy() *IPNStatus {
+	if !s.Prefs.Valid() {
+		s.Prefs = new(ipn.Prefs).View()
+	}
 	s.Peers = maps.Clone(s.Peers)
 	s.FileTargets = maps.Clone(s.FileTargets)
 	return &s
 }
 
-func (s *IPNStatus) rebuildPeers(ctx context.Context) {
+func (s *IPNStatus) ensurePeers() {
+	if s.Peers == nil {
+		s.Peers = make(map[tailcfg.StableNodeID]tailcfg.NodeView)
+	}
+}
+
+// applyNotify applies notify. targetsDirty is true when Taildrop eligibility
+// may have changed: bootstrap, peer add/remove, or self identity change.
+// Online-only upserts do not set it; FileTargets does not depend on Online.
+func (s *IPNStatus) applyNotify(notify *ipn.Notify) (dirty, targetsDirty bool) {
+	if notify.State != nil {
+		s.State = *notify.State
+		dirty = true
+	}
+	if notify.Prefs != nil && notify.Prefs.Valid() {
+		s.Prefs = *notify.Prefs
+		dirty = true
+	}
+	if notify.Engine != nil {
+		s.Engine = notify.Engine
+		dirty = true
+	}
+	if notify.BrowseToURL != nil {
+		s.BrowseToURL = *notify.BrowseToURL
+		dirty = true
+	}
+
+	if notify.InitialStatus != nil {
+		s.applyInitialStatus(notify.InitialStatus)
+		dirty = true
+		targetsDirty = true
+	}
+	if notify.SelfChange != nil {
+		dirty = true
+		targetsDirty = s.applySelfChange(notify.SelfChange) || targetsDirty
+	}
+	if len(notify.PeersChanged) != 0 {
+		dirty = true
+		targetsDirty = s.applyPeersChanged(notify.PeersChanged) || targetsDirty
+	}
+	if len(notify.PeersRemoved) != 0 {
+		dirty = true
+		targetsDirty = s.applyPeersRemoved(notify.PeersRemoved) || targetsDirty
+	}
+	return dirty, targetsDirty
+}
+
+func (s *IPNStatus) applyInitialStatus(st *ipnstate.Status) {
+	var suffix string
+	if st.CurrentTailnet != nil {
+		suffix = st.CurrentTailnet.MagicDNSSuffix
+	}
+
+	if st.Self != nil {
+		s.self = nodeViewFromPeerStatus(st.Self, suffix)
+	}
+
+	s.ensurePeers()
+	clear(s.Peers)
+	for _, peer := range st.Peer {
+		if peer == nil {
+			continue
+		}
+		s.Peers[peer.ID] = nodeViewFromPeerStatus(peer, suffix)
+	}
+}
+
+func (s *IPNStatus) applySelfChange(self *tailcfg.Node) (identityChanged bool) {
+	nv := self.View()
+	if s.self.Valid() && nv.Valid() && !sameSelfNode(s.self, nv) {
+		// Profile switches reuse the watch session and send a complete
+		// PeersChanged list without PeersRemoved for the old nodes.
+		clear(s.Peers)
+		clear(s.FileTargets)
+		identityChanged = true
+	}
+	s.self = nv
+	return identityChanged
+}
+
+func sameSelfNode(a, b tailcfg.NodeView) bool {
+	return a.ID() == b.ID() && a.StableID() == b.StableID() && a.User() == b.User()
+}
+
+func (s *IPNStatus) applyPeersChanged(peers []*tailcfg.Node) (added bool) {
+	s.ensurePeers()
+	for _, peer := range peers {
+		if _, ok := s.Peers[peer.StableID]; !ok {
+			added = true
+		}
+		s.Peers[peer.StableID] = peer.View()
+	}
+	return added
+}
+
+func (s *IPNStatus) applyPeersRemoved(ids []tailcfg.NodeID) (removed bool) {
+	for _, id := range ids {
+		for stableID, peer := range s.Peers {
+			if peer.ID() == id {
+				delete(s.Peers, stableID)
+				removed = true
+				break
+			}
+		}
+	}
+	return removed
+}
+
+func (s *IPNStatus) refreshFileTargets(ctx context.Context) {
 	// This is a lot longer than it probably should be. It's basically
 	// just to make sure that the poller doesn't get completely stuck. If
 	// this is getting hit, though, the UI is going to be updating
 	// horribly slow.
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-
-	if s.Peers == nil {
-		mk.Map(&s.Peers, 0)
-	}
-	clear(s.Peers)
-	for _, peer := range s.NetMap.Peers {
-		s.Peers[peer.StableID()] = peer
-	}
 
 	targets, err := FileTargets(ctx)
 	if err != nil {
@@ -325,6 +525,61 @@ func (s *IPNStatus) rebuildPeers(ctx context.Context) {
 	for _, target := range targets {
 		s.FileTargets.Add(target.Node.StableID)
 	}
+}
+
+// nodeViewFromPeerStatus builds a NodeView from an ipnstate.PeerStatus for
+// the InitialStatus bootstrap. Subsequent updates use full Nodes from
+// SelfChange / PeersChanged.
+func nodeViewFromPeerStatus(ps *ipnstate.PeerStatus, magicDNSSuffix string) tailcfg.NodeView {
+	if ps == nil {
+		return tailcfg.NodeView{}
+	}
+
+	online := ps.Online
+	n := &tailcfg.Node{
+		ID:       ps.NodeID,
+		StableID: ps.ID,
+		Name:     ps.DNSName,
+		User:     ps.UserID,
+		Sharer:   ps.AltSharerUserID,
+		Key:      ps.PublicKey,
+		Created:  ps.Created,
+		Online:   &online,
+		Expired:  ps.Expired,
+		CapMap:   maps.Clone(ps.CapMap),
+	}
+	if ps.KeyExpiry != nil {
+		n.KeyExpiry = *ps.KeyExpiry
+	}
+	if !ps.LastSeen.IsZero() {
+		lastSeen := ps.LastSeen
+		n.LastSeen = &lastSeen
+	}
+	for _, ip := range ps.TailscaleIPs {
+		n.Addresses = append(n.Addresses, netip.PrefixFrom(ip, ip.BitLen()))
+	}
+	if ps.AllowedIPs != nil {
+		n.AllowedIPs = ps.AllowedIPs.AsSlice()
+	}
+	if ps.Tags != nil {
+		n.Tags = ps.Tags.AsSlice()
+	}
+	if ps.PrimaryRoutes != nil {
+		n.PrimaryRoutes = ps.PrimaryRoutes.AsSlice()
+	}
+
+	hi := &tailcfg.Hostinfo{
+		Hostname:   ps.HostName,
+		OS:         ps.OS,
+		ShareeNode: ps.ShareeNode,
+	}
+	if ps.Location != nil {
+		loc := *ps.Location
+		hi.Location = &loc
+	}
+	n.Hostinfo = hi.View()
+	n.InitDisplayNames(magicDNSSuffix)
+	return n.View()
 }
 
 // Online returns true if s indicates that the local node is online
@@ -346,8 +601,18 @@ func (s *IPNStatus) ExitNode() tailcfg.NodeView {
 		return node
 	}
 	if addr := s.Prefs.ExitNodeIP(); addr.IsValid() {
-		peer, _ := s.NetMap.PeerByTailscaleIP(addr)
-		return peer
+		return s.peerByTailscaleIP(addr)
+	}
+	return tailcfg.NodeView{}
+}
+
+func (s *IPNStatus) peerByTailscaleIP(ip netip.Addr) tailcfg.NodeView {
+	for _, peer := range s.Peers {
+		for _, a := range peer.Addresses().All() {
+			if a.Addr() == ip {
+				return peer
+			}
+		}
 	}
 	return tailcfg.NodeView{}
 }
@@ -362,12 +627,20 @@ func (s *IPNStatus) OperatorIsCurrent() bool {
 	return s.Prefs.OperatorUser() == current.Username
 }
 
+// Self returns the local node. The boolean is false when the node is
+// missing or invalid.
+func (s *IPNStatus) Self() (tailcfg.NodeView, bool) {
+	n := s.self
+	return n, n.Valid()
+}
+
 func (s *IPNStatus) SelfAddr() netip.Addr {
-	if s.NetMap == nil {
+	self, ok := s.Self()
+	if !ok {
 		return netip.Addr{}
 	}
 
-	addrs := s.NetMap.SelfNode.Addresses()
+	addrs := self.Addresses()
 	if addrs.Len() == 0 {
 		return netip.Addr{}
 	}

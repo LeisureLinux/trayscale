@@ -1,7 +1,20 @@
 Trayscale
 =========
 
-[![Go Report Card](https://goreportcard.com/badge/deedles.dev/trayscale)](https://goreportcard.com/report/deedles.dev/trayscale)
+[![Go Report Card](https://goreportcard.com/badge/deedles.dev/trayscale)](https://goreportcard.com/report/deedles.dev/trayscale) [![Build Debian 13 (.deb)](https://github.com/LeisureLinux/trayscale/actions/workflows/deb.yml/badge.svg?branch=debian13)](https://github.com/LeisureLinux/trayscale/actions/workflows/deb.yml)
+
+## Why fork?
+
+This is a personal fork of [DeedleFake/trayscale](https://github.com/DeedleFake/trayscale) that builds and runs on **Debian 13 (trixie)** with modern `tailscaled`. Upstream no longer does out of the box here:
+
+| Problem | Detail |
+|---|---|
+| libadwaita too old | Upstream v0.19.0+ uses `AdwViewSwitcherSidebar` (libadwaita **>= 1.9**); Debian 13 ships **1.7.6**, so v0.21.0 panics on launch. |
+| IPN bus API mismatch | Upstream v0.18.9 works with libadwaita 1.6, but depends on `tailscale.com v1.96.5` and subscribes with `NotifyInitialNetMap`/`NotifyRateLimit`, which `tailscaled 1.106.x` rejects with 400. |
+
+The `debian13` branch keeps the **v0.18.9 UI** (libadwaita >= 1.6 compatible) but replaces `internal/tsutil/` with the **v0.21.0** implementation and bumps `tailscale.com` to **v1.106.5**, so both constraints are satisfied. See the branch diff for the exact patch. No changes are pushed upstream.
+
+A GitHub Actions workflow (`.github/workflows/deb.yml`) builds an **amd64 .deb for Debian 13** from this branch and attaches it to tagged releases. Download the .deb from Releases or run the workflow manually (`workflow_dispatch`).
 
 Trayscale is an unofficial GUI interface for the Tailscale daemon particularly for use on Linux, as no official Linux GUI client exists. It provides a basic system tray icon and a fairly comprehensive UI with support for many of Tailscale's features.
 

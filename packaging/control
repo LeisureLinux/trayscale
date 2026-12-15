@@ -1,0 +1,15 @@
+Package: trayscale
+Version: @VERSION@
+Section: net
+Priority: optional
+Architecture: amd64
+Maintainer: LeisureLinux <contact@freelamp.com>
+Depends: libc6 (>= 2.36), libgtk-4-1 (>= 4.18), libadwaita-1-0 (>= 1.6), libglib2.0-0
+Description: Unofficial Tailscale GUI (Debian 13 compatible fork)
+ GTK4/Libadwaita GUI for the Tailscale daemon with peer list,
+ ping, exit node selection and Taildrop support.
+ .
+ This fork keeps the v0.18.9 UI (compatible with Debian 13's
+ libadwaita 1.7.6) and the v0.21.0 LocalAPI code (compatible with
+ tailscaled 1.106.x).
+Homepage: https://github.com/LeisureLinux/trayscale

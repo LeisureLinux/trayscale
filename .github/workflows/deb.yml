@@ -1,0 +1,95 @@
+name: Build Debian 13 (.deb)
+
+# Build a Debian trixie (13) .deb of this fork.
+# Rationale: upstream v0.19+ requires libadwaita >= 1.9, but Debian 13 ships
+# libadwaita 1.7.6. This fork keeps the v0.18.9 UI (libadwaita >= 1.6) while
+# using the v0.21.0 tailscale.com LocalAPI code so it works with tailscaled
+# 1.106.x. See the "Why fork?" section in README.md.
+
+on:
+  push:
+    branches: [debian13]
+    tags: ['v*']
+  pull_request:
+    branches: [debian13]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-deb:
+    runs-on: ubuntu-latest
+    container:
+      image: debian:trixie
+    steps:
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            git ca-certificates gzip \
+            golang-go gcc pkg-config \
+            libgtk-4-dev libadwaita-1-dev libgirepository1.0-dev \
+            libglib2.0-bin gettext
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Restrict go.mod's toolchain directive to what Debian trixie ships.
+      - name: Pin Go toolchain for Debian 13
+        run: |
+          GOVER="$(go env GOVERSION)"
+          echo "Using Debian Go ${GOVER}"
+          go mod edit -toolchain="go${GOVER#go}"
+          go mod tidy
+
+      - name: Build binary
+        env:
+          CGO_ENABLED: "1"
+        run: |
+          VERSION="${GITHUB_REF_NAME}"
+          case "$VERSION" in
+            v*) PKGVER="${VERSION#v}" ;;
+            *)  PKGVER="0.18.9+debian13+${GITHUB_SHA::8}" ;;
+          esac
+          echo "PKGVER=${PKGVER}" >> "$GITHUB_ENV"
+          mkdir -p dist/usr/bin
+          go build -trimpath \
+            -ldflags="-w -s -X 'deedles.dev/trayscale/internal/metadata.version=${VERSION}'" \
+            -o dist/usr/bin/trayscale ./cmd/trayscale
+
+      - name: Assemble package tree
+        run: |
+          set -e
+          install -Dm644 dev.deedles.Trayscale.png \
+            dist/usr/share/icons/hicolor/256x256/apps/dev.deedles.Trayscale.png
+          install -Dm644 dev.deedles.Trayscale.desktop \
+            dist/usr/share/applications/dev.deedles.Trayscale.desktop
+          install -Dm644 dev.deedles.Trayscale.metainfo.xml \
+            dist/usr/share/metainfo/dev.deedles.Trayscale.metainfo.xml
+          install -Dm644 dev.deedles.Trayscale.gschema.xml \
+            dist/usr/share/glib-2.0/schemas/dev.deedles.Trayscale.gschema.xml
+          glib-compile-schemas dist/usr/share/glib-2.0/schemas
+
+          # control template is a real file (packaging/control) so YAML
+          # indentation stays valid; just substitute the version here.
+          mkdir -p dist/DEBIAN
+          sed "s/@VERSION@/${PKGVER}/" packaging/control > dist/DEBIAN/control
+          dpkg-deb --build --root-owner-group dist "trayscale_${PKGVER}_amd64.deb"
+          dpkg-deb --info "trayscale_${PKGVER}_amd64.deb" | head -20
+          dpkg-deb --contents "trayscale_${PKGVER}_amd64.deb"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: trayscale-debian13-amd64
+          path: ./*.deb
+
+      - name: Attach .deb to GitHub Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" --generate-notes ./*.deb || \
+            gh release upload "${GITHUB_REF_NAME}" ./*.deb --clobber
