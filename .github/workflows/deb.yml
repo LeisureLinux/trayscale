@@ -91,5 +91,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          # gh release create --generate-notes shells out to git; the checkout
+          # dir is owned by the runner user, not root inside the container.
+          git config --global --add safe.directory "$GITHUB_WORKSPACE" || true
           gh release create "${GITHUB_REF_NAME}" --generate-notes ./*.deb || \
             gh release upload "${GITHUB_REF_NAME}" ./*.deb --clobber
