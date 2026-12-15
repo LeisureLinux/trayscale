@@ -51,7 +51,7 @@ jobs:
           VERSION="${GITHUB_REF_NAME}"
           case "$VERSION" in
             v*) PKGVER="${VERSION#v}" ;;
-            *)  PKGVER="0.18.9+debian13+${GITHUB_SHA::8}" ;;
+            *)  PKGVER="0.18.9+debian13+$(printf %s "$GITHUB_SHA" | cut -c1-8)" ;;
           esac
           echo "PKGVER=${PKGVER}" >> "$GITHUB_ENV"
           mkdir -p dist/usr/bin
