@@ -16,6 +16,12 @@ The `debian13` branch keeps the **v0.18.9 UI** (libadwaita >= 1.6 compatible) bu
 
 A GitHub Actions workflow (`.github/workflows/deb.yml`) builds an **amd64 .deb for Debian 13** from this branch and attaches it to tagged releases. Download the .deb from Releases or run the workflow manually (`workflow_dispatch`).
 
+### Sibling project: TailRemote (remote desktop)
+
+This fork is part of a small set of Debian 13 desktop tools maintained under the same account. If you also need **remote control of a machine** (rather than a tailnet status GUI), take a look at [LeisureLinux/tailremote](https://github.com/LeisureLinux/tailremote) — a ~0.5 MB native remote-desktop host that streams your desktop to any browser over Tailscale/Headscale or LAN via P2P WebRTC (no account, no viewer app, no relay). Its `niri` branch adds niri support on Debian 13 and ships an amd64 `.deb` too.
+
+Trayscale answers "what is on my tailnet and how is it connected"; TailRemote answers "let me see and drive that machine's desktop". They complement each other and share the same "native, small, system libraries, no bundled GUI stack" approach on Debian 13.
+
 Trayscale is an unofficial GUI interface for the Tailscale daemon particularly for use on Linux, as no official Linux GUI client exists. It provides a basic system tray icon and a fairly comprehensive UI with support for many of Tailscale's features.
 
 _Disclaimer: This project is in a beta state. There may still be undiscovered bugs or compatibility issues. Use at your own risk._
