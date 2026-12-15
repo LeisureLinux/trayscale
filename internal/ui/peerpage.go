@@ -12,6 +12,7 @@ import (
 
 	"deedles.dev/trayscale/internal/gutil"
 	"deedles.dev/trayscale/internal/listmodels"
+	"deedles.dev/trayscale/internal/locale"
 	"deedles.dev/trayscale/internal/tsutil"
 	"deedles.dev/xiter"
 	"github.com/diamondburned/gotk4-adwaita/pkg/adw"
@@ -96,7 +97,7 @@ func (page *PeerPage) init(a *App, status *tsutil.IPNStatus, peer tailcfg.NodeVi
 	copyFQDNAction := gio.NewSimpleAction("copyFQDN", nil)
 	copyFQDNAction.ConnectActivate(func(p *glib.Variant) {
 		a.clip(glib.NewValue(strings.TrimSuffix(page.peer.Name(), ".")))
-		a.win.Toast("Copied FQDN to clipboard")
+		a.win.Toast(locale.Get("Copied FQDN to clipboard"))
 	})
 	page.actions.AddAction(copyFQDNAction)
 
@@ -153,7 +154,7 @@ func (page *PeerPage) init(a *App, status *tsutil.IPNStatus, peer tailcfg.NodeVi
 			copyButton.SetTooltipText("Copy to Clipboard")
 			copyButton.ConnectClicked(func() {
 				a.clip(glib.NewValue(addr.String()))
-				a.win.Toast("Copied to clipboard")
+				a.win.Toast(locale.Get("Copied to clipboard"))
 			})
 
 			row := adw.NewActionRow()

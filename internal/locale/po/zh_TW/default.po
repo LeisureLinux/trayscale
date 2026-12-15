@@ -1,0 +1,373 @@
+# Trayscale zh_CN catalog.
+msgid ""
+msgstr ""
+"Project-Id-Version: trayscale\n"
+"Report-Msgid-Bugs-To: https://github.com/DeedleFake/trayscale/issues\n"
+"Language: zh_TW\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Accept DNS"
+msgstr "允許 DNS"
+
+msgid "Accept routes"
+msgstr "允許路由"
+
+msgid "Add IP Prefix"
+msgstr "新增 IP 字首"
+
+msgid "Admin _Dashboard"
+msgstr "管理員面板(_D)"
+
+msgid "Advertise exit node"
+msgstr "宣告出口節點"
+
+msgid "Advertised Routes"
+msgstr "宣告的路由"
+
+msgid "Allow LAN access"
+msgstr "允許存取區域網路"
+
+msgid "Allow this machine to be used as an exit node"
+msgstr "允許這台機器作為出口節點"
+
+msgid "Auto-save Received Files"
+msgstr "自動儲存收到的檔案"
+
+msgid "Bypass Tailscale routing for local network access"
+msgstr "為區域網路存取繞過 Tailscale 路由"
+
+msgid "Bytes received"
+msgstr "收到的位元組數"
+
+msgid "Bytes sent"
+msgstr "傳送的位元組數"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Captive portal detected"
+msgstr "檢測到強制門戶"
+
+msgid "Change Control _Server"
+msgstr "更換控制伺服器(_S)"
+
+msgid "Choose folder"
+msgstr "選擇資料夾"
+
+msgid "Connect"
+msgstr "連線"
+
+msgid "Control Server URL"
+msgstr "控制伺服器連結"
+
+msgid "Copied FQDN to clipboard"
+msgstr "已將 FQDN 複製到剪貼簿"
+
+msgid "Copied address to clipboard"
+msgstr "已將位址複製到剪貼簿"
+
+msgid "Copied to clipboard"
+msgstr "已複製到剪貼簿"
+
+msgid "Copy to Clipboard"
+msgstr "複製到剪貼簿"
+
+msgid "Created at"
+msgstr "建立時間"
+
+msgid "Current exit node location"
+msgstr "當前出口節點位置"
+
+msgid "DERP Latencies"
+msgstr "DERP 延遲"
+
+msgid "Delete"
+msgstr "刪除"
+
+msgid "Delete file?"
+msgstr "要刪除檔案嗎？"
+
+msgid "Disable exit node"
+msgstr "禁用出口節點"
+
+msgid "Disabled"
+msgstr "已停用"
+
+msgid "Disconnect"
+msgstr "斷開連線"
+
+msgid "Enable exit node"
+msgstr "啟用出口節點"
+
+msgid "Enabled"
+msgstr "已啟用"
+
+msgid "Enabled: %v"
+msgstr "已啟用：%v"
+
+msgid "Error setting control URL: %v"
+msgstr "在設定控制連結時遇到錯誤：%v"
+
+msgid "Exit Nodes"
+msgstr "出口節點"
+
+msgid "Exit node"
+msgstr "出口節點"
+
+msgid "Failed to delete file"
+msgstr "刪除檔案失敗"
+
+msgid "Failed to start login"
+msgstr "無法開始登入"
+
+msgid "Failed to toggle exit node"
+msgstr "切換出口節點失敗"
+
+msgid "File saved. It will leave the incoming files the next time its account is active"
+msgstr "檔案已儲存。下次其賬號活躍時，它將從待接收檔案中移除"
+
+msgid "Files"
+msgstr "檔案"
+
+msgid "General"
+msgstr "通用"
+
+msgid "Hide window on initial start"
+msgstr "啟動時隱藏視窗"
+
+msgid "IPv4"
+msgstr "IPv4"
+
+msgid "IPv6"
+msgstr "IPv6"
+
+msgid "If enabled, an icon will be added to the system tray"
+msgstr "如果開啟，一個圖示將會被加入到系統托盤中"
+
+msgid "If you delete this file, you will no longer be able to save it to your local machine."
+msgstr "如果你刪除了這個檔案，你將再也不能把它儲存到本機。"
+
+msgid "Last handshake"
+msgstr "上次握手"
+
+msgid "Last run"
+msgstr "上次執行"
+
+msgid "Last seen"
+msgstr "上次線上"
+
+msgid "Login Required"
+msgstr "需要登入"
+
+msgid "Misc."
+msgstr "雜項"
+
+msgid "Mullvad Exit Nodes"
+msgstr "Mullvad 出口節點"
+
+msgid "NAT port mapping protocol"
+msgstr "NAT 埠對映協議"
+
+msgid "Network Check"
+msgstr "檢查網路"
+
+msgid "Never"
+msgstr "從不"
+
+msgid "New Incoming File"
+msgstr "收到新的檔案"
+
+msgid "No addresses."
+msgstr "沒有地址。"
+
+msgid "No advertised routes."
+msgstr "沒有宣告的路由。"
+
+msgid "No folder selected"
+msgstr "未選中資料夾"
+
+msgid "No incoming files."
+msgstr "沒有收到的檔案。"
+
+msgid "No matching exit nodes"
+msgstr "沒有匹配的出口節點"
+
+msgid "No matching peers"
+msgstr "沒有匹配的節點"
+
+msgid "Not Connected"
+msgstr "未連線"
+
+msgid "Not connected"
+msgstr "未連線"
+
+msgid "Not deleted because the account changed"
+msgstr "由於賬號變更，未能成功刪除"
+
+msgid "Not saved because the account changed"
+msgstr "由於賬號變更，未能成功儲存"
+
+msgid "Offline"
+msgstr "離線"
+
+msgid "Online"
+msgstr "線上"
+
+msgid "Open Browser to Login"
+msgstr "開啟瀏覽器以登入"
+
+msgid "Open a browser to authenticate with Tailscale?"
+msgstr "開啟瀏覽器來完成 Tailscale 認證？"
+
+msgid "Options"
+msgstr "選項"
+
+msgid "Port control protocol"
+msgstr "埠控制協議"
+
+msgid "Preferred DERP"
+msgstr "偏好的 DERP"
+
+msgid "Quit"
+msgstr "退出"
+
+msgid "Remove"
+msgstr "移除"
+
+msgid "Save"
+msgstr "儲存"
+
+msgid "Search peers"
+msgstr "搜尋節點"
+
+msgid "Select"
+msgstr "選擇"
+
+msgid "Select %v(s) to send to %v"
+msgstr "選擇 %v 以傳送給 %v"
+
+msgid "Select Auto-save Folder"
+msgstr "設定自動儲存資料夾"
+
+msgid "Send _directory..."
+msgstr "傳送目錄(_d)..."
+
+msgid "Send _file..."
+msgstr "傳送檔案(_f)..."
+
+msgid "Send file(s) to..."
+msgstr "傳送檔案到..."
+
+msgid "Sending %v file(s) to %v..."
+msgstr "正在傳送 %v 個檔案到 %v..."
+
+msgid "Settings schema not found"
+msgstr "未找到設定架構"
+
+msgid "Show"
+msgstr "顯示"
+
+msgid "Show _Offline Peers"
+msgstr "顯示離線節點(_O)"
+
+msgid "Some functionality may not work as expected. To resolve, run the following command in a terminal:"
+msgstr "有些功能可能無法按預期工作。要解決此問題，請在終端中執行以下命令："
+
+msgid "Switch account"
+msgstr "切換賬號"
+
+msgid "Switching accounts"
+msgstr "正在切換賬號"
+
+msgid "Taildrop"
+msgstr "Taildrop"
+
+msgid "Tailscale IPs"
+msgstr "Tailscale IPs"
+
+msgid "Tailscale Status"
+msgstr "Tailscale 狀態"
+
+msgid "Tailscale is connected."
+msgstr "Tailscale 已連線。"
+
+msgid "Tailscale is not connected"
+msgstr "Tailscale 未連線"
+
+msgid "Tailscale must be authenticated before it can connect."
+msgstr "Tailscale 必須在連線前完成認證。"
+
+msgid "Tailscale is not connected."
+msgstr "Tailscale 未連線。"
+
+msgid "This machine"
+msgstr "本機"
+
+msgid "This machine: %v"
+msgstr "本機：%v"
+
+msgid "Toggle exit node"
+msgstr "切換出口節點"
+
+msgid "Trayscale"
+msgstr "Trayscale"
+
+msgid "UDP"
+msgstr "UDP"
+
+msgid "UPnP"
+msgstr "UPnP"
+
+msgid "Use Tailscale DNS configuration"
+msgstr "使用 Tailscale DNS 配置"
+
+msgid "Use Tray Icon"
+msgstr "使用托盤圖示"
+
+msgid "Use _Default"
+msgstr "使用預設(_D)"
+
+msgid "Use _Exit Node"
+msgstr "使用出口節點(_E)"
+
+msgid "Use as exit node"
+msgstr "將它作為出口節點"
+
+msgid "Use exported routes from other machines"
+msgstr "使用其他機器匯出的路由"
+
+msgid "User is not Tailscale Operator"
+msgstr "使用者不是 Tailscale 操作員"
+
+msgid "_About"
+msgstr "關於(_A)"
+
+msgid "_Add"
+msgstr "新增(_A)"
+
+msgid "_Cancel"
+msgstr "取消(_C)"
+
+msgid "_Close"
+msgstr "關閉(_C)"
+
+msgid "_Copy FQDN"
+msgstr "複製 FQDN(_C)"
+
+msgid "_Delete"
+msgstr "刪除(_D)"
+
+msgid "_Open Browser"
+msgstr "開啟瀏覽器(_O)"
+
+msgid "_Preferences"
+msgstr "首選項(_P)"
+
+msgid "_Quit"
+msgstr "退出(_Q)"
+
+msgid "_Set URL"
+msgstr "設定連結(_S)"

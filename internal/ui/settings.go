@@ -2,11 +2,11 @@ package ui
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 	"slices"
 	"time"
 
+	"deedles.dev/trayscale/internal/locale"
 	"deedles.dev/trayscale/internal/metadata"
 	"deedles.dev/trayscale/internal/tsutil"
 	"deedles.dev/xiter"
@@ -77,7 +77,7 @@ func (a *App) showChangeControlServer() {
 			err := tsutil.SetControlURL(ctx, val)
 			if err != nil {
 				slog.Error("update control plane server URL", "err", err, "url", val)
-				a.win.Toast(fmt.Sprintf("Error setting control URL: %v", err))
+				a.win.Toast(locale.Get("Error setting control URL: %v", err))
 				return
 			}
 			<-a.poller.Poll()
@@ -87,7 +87,7 @@ func (a *App) showChangeControlServer() {
 
 func (a *App) showPreferences() {
 	if a.settings == nil {
-		a.win.Toast("Settings schema not found")
+		a.win.Toast(locale.Get("Settings schema not found"))
 		return
 	}
 
