@@ -105,7 +105,7 @@ func (page *SelfPage) init(a *App, status *tsutil.IPNStatus) {
 			copyButton.SetMarginTop(12) // Why is this necessary?
 			copyButton.SetMarginBottom(12)
 			copyButton.SetHasFrame(false)
-			copyButton.SetTooltipText("Copy to Clipboard")
+			copyButton.SetTooltipText(locale.Get("Copy to Clipboard"))
 			copyButton.ConnectClicked(func() {
 				a.clip(glib.NewValue(addr.String()))
 				a.win.Toast(locale.Get("Copied to clipboard"))
@@ -122,7 +122,7 @@ func (page *SelfPage) init(a *App, status *tsutil.IPNStatus) {
 	)
 
 	ipListPlaceholder := adw.NewActionRow()
-	ipListPlaceholder.SetTitle("No addresses.")
+	ipListPlaceholder.SetTitle(locale.Get("No addresses."))
 	page.IPList.SetPlaceholder(ipListPlaceholder)
 
 	page.routeModel = gioutil.NewListModel[netip.Prefix]()
@@ -135,7 +135,7 @@ func (page *SelfPage) init(a *App, status *tsutil.IPNStatus) {
 			removeButton.SetMarginTop(12)
 			removeButton.SetMarginBottom(12)
 			removeButton.SetHasFrame(false)
-			removeButton.SetTooltipText("Remove")
+			removeButton.SetTooltipText(locale.Get("Remove"))
 			removeButton.ConnectClicked(func() {
 				routes := slices.Collect(xiter.Filter(page.routeModel.All(), func(p netip.Prefix) bool {
 					return p.Compare(route) != 0
@@ -157,7 +157,7 @@ func (page *SelfPage) init(a *App, status *tsutil.IPNStatus) {
 	)
 
 	advertisedRoutesListPlaceholder := adw.NewActionRow()
-	advertisedRoutesListPlaceholder.SetTitle("No advertised routes.")
+	advertisedRoutesListPlaceholder.SetTitle(locale.Get("No advertised routes."))
 	page.AdvertisedRoutesList.SetPlaceholder(advertisedRoutesListPlaceholder)
 
 	page.fileModel = gioutil.NewListModel[apitype.WaitingFile]()
@@ -169,7 +169,7 @@ func (page *SelfPage) init(a *App, status *tsutil.IPNStatus) {
 			saveButton.SetMarginTop(12)
 			saveButton.SetMarginBottom(12)
 			saveButton.SetHasFrame(false)
-			saveButton.SetTooltipText("Save")
+			saveButton.SetTooltipText(locale.Get("Save"))
 			saveButton.ConnectClicked(func() {
 				dialog := gtk.NewFileDialog()
 				dialog.SetModal(true)
@@ -191,7 +191,7 @@ func (page *SelfPage) init(a *App, status *tsutil.IPNStatus) {
 			deleteButton.SetMarginTop(12)
 			deleteButton.SetMarginBottom(12)
 			deleteButton.SetHasFrame(false)
-			deleteButton.SetTooltipText("Delete")
+			deleteButton.SetTooltipText(locale.Get("Delete"))
 			deleteButton.ConnectClicked(func() {
 				Confirmation{
 					Heading: "Delete file?",
@@ -221,7 +221,7 @@ func (page *SelfPage) init(a *App, status *tsutil.IPNStatus) {
 	)
 
 	filesListPlaceholder := adw.NewActionRow()
-	filesListPlaceholder.SetTitle("No incoming files.")
+	filesListPlaceholder.SetTitle(locale.Get("No incoming files."))
 	page.FilesList.SetPlaceholder(filesListPlaceholder)
 
 	page.AdvertiseExitNodeRow.ActivatableWidget().(*gtk.Switch).ConnectStateSet(func(s bool) bool {
@@ -399,7 +399,7 @@ func (page *SelfPage) Actions() gio.ActionGrouper {
 
 func (page *SelfPage) Init(row *PageRow) {
 	page.row = row
-	row.SetSubtitle("This machine")
+	row.SetSubtitle(locale.Get("This machine"))
 	page.row.SetIcon(selfIcon)
 	row.Row().AddCSSClass("self")
 }

@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"deedles.dev/trayscale/internal/gutil"
+	"deedles.dev/trayscale/internal/locale"
 	"deedles.dev/trayscale/internal/tsutil"
 	"github.com/diamondburned/gotk4-adwaita/pkg/adw"
 	"github.com/diamondburned/gotk4/pkg/gio/v2"
@@ -125,7 +126,7 @@ func (page *MullvadPage) Update(s tsutil.Status) bool {
 
 	page.row.SetSubtitle(subtitle)
 	if exitNodeCountryCode != "" {
-		page.locations[exitNodeCountryCode].SetSubtitle("Current exit node location")
+		page.locations[exitNodeCountryCode].SetSubtitle(locale.Get("Current exit node location"))
 	}
 
 	return true

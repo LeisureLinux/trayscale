@@ -371,3 +371,10 @@ msgstr "退出(_Q)"
 
 msgid "_Set URL"
 msgstr "设置链接(_S)"
+
+msgid "Polling Interval"
+msgstr "轮询间隔"
+
+
+msgid "Interval, in seconds, at which to poll the Tailscale daemon"
+msgstr "轮询 Tailscale 守护进程的间隔（秒）"

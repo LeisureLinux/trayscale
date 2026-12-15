@@ -43,11 +43,11 @@ type MainWindow struct {
 
 	pages map[string]Page
 
-	profiles              []ipn.LoginProfile
-	profileModel          *gtk.StringList
-	profileSortModel      *gtk.SortListModel
-	updatingProfiles      bool
-	activeProfileID       ipn.ProfileID
+	profiles         []ipn.LoginProfile
+	profileModel     *gtk.StringList
+	profileSortModel *gtk.SortListModel
+	updatingProfiles bool
+	activeProfileID  ipn.ProfileID
 }
 
 func NewMainWindow(app *App) *MainWindow {

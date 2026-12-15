@@ -10,11 +10,11 @@
       <object class="AdwPreferencesPage" id="PreferencesPage">
         <child>
           <object class="AdwPreferencesGroup">
-            <property name="title">General</property>
+            <property name="title" translatable="yes">General</property>
             <child>
               <object class="AdwSwitchRow" id="UseTrayIconRow">
-                <property name="subtitle">If enabled, an icon will be added to the system tray</property>
-                <property name="title">Use Tray Icon</property>
+                <property name="subtitle" translatable="yes">If enabled, an icon will be added to the system tray</property>
+                <property name="title" translatable="yes">Use Tray Icon</property>
               </object>
             </child>
             <child>
@@ -27,8 +27,8 @@
                     <property name="value">5.0</property>
                   </object>
                 </property>
-                <property name="subtitle">Interval, in seconds, at which to poll the Tailscale daemon</property>
-                <property name="title">Polling Interval</property>
+                <property name="subtitle" translatable="yes">Interval, in seconds, at which to poll the Tailscale daemon</property>
+                <property name="title" translatable="yes">Polling Interval</property>
               </object>
             </child>
           </object>
