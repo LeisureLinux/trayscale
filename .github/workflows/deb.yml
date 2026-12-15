@@ -55,7 +55,7 @@ jobs:
           esac
           echo "PKGVER=${PKGVER}" >> "$GITHUB_ENV"
           mkdir -p dist/usr/bin
-          go build -trimpath \
+          go build -trimpath -buildvcs=false \
             -ldflags="-w -s -X 'deedles.dev/trayscale/internal/metadata.version=${VERSION}'" \
             -o dist/usr/bin/trayscale ./cmd/trayscale
 
