@@ -27,7 +27,7 @@ jobs:
         run: |
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            git ca-certificates gzip \
+            git ca-certificates gzip gh \
             golang-go gcc pkg-config \
             libgtk-4-dev libadwaita-1-dev libgirepository1.0-dev \
             libglib2.0-bin gettext
